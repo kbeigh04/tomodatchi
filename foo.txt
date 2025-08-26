@@ -1,0 +1,11 @@
+Names, Scores
+Mel, 3
+Jim, 1
+Sam,2
+Sam,3
+Pineapple,6
+Sam,0
+Bingusssy,1
+Fernando,5
+Sam,1
+Samantha,6

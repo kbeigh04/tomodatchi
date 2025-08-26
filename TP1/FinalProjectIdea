@@ -1,0 +1,641 @@
+#My mini SO
+import sys
+import time
+from cmu_112_graphics import *
+#from outfitOptions import *
+#####################################################
+#PUT IN CMU CITATION FOR BOTH
+def almostEqual(d1, d2, epsilon=10**-7): #helper-fn
+    # note: use math.isclose() outside 15-112 with Python version 3.5 or later
+    return (abs(d2 - d1) < epsilon)
+def rgbString(red, green, blue):
+     return f'#{red:02x}{green:02x}{blue:02x}'
+#########################################################
+def appStarted(app):
+    #Game State
+    app.startButtonPressed = False
+    app.readyButtonPressed = False
+    app.breakUp = False
+    #Abbrev of app.dim
+    w,h = app.width,app.height
+    #Start Button Dimesions
+    app.xRightStartButton = w/2 - 50
+    app.xLeftStartButton = w/2 + 50
+    app.yTopStartButton = h/2
+    app.yBottomStartButton = h/2 + 40
+    #Ready Button Dimensions
+    app.xRightReadyButton = w/2 - 50
+    app.xLeftReadyButton = w/2 + 50
+    app.yTopReadyButton = h/2+40
+    app.yBottomReadyButton = h/2 + 80
+    #Room Button Dimesions and Initial  Status
+    app.livingRoom = True
+    app.kitchen = False
+    app.bathroom = False
+    app.closet = False
+    app.store = False
+    #LivingRoom Button
+    app.xRightLRButton = w//20
+    app.xLeftLRButton = w//5
+    app.yTopLRButton = h//2
+    app.yBottomLRButton = h//2 + h//20
+    #Bathroom Button
+    app.xRightBathButton = w//20
+    app.xLeftBathButton = w//5
+    app.yTopBathButton = h//2 +h//10
+    app.yBottomBathButton = h//2 + h//10 + h//20
+    #Kitchen Button
+    app.xRightKButton = w//20
+    app.xLeftKButton = w//5
+    app.yTopKButton = h//2 +h//5
+    app.yBottomKButton = h//2 + h//5 + h//20
+    #Closet Button
+    app.xRightCloButton = w//20
+    app.xLeftCloButton = w//5
+    app.yTopCloButton = h//2 +h//5 + h//10
+    app.yBottomCloButton = h//2 + h//5 +h//10 + h//20
+    #Store Button
+    app.xRightStoreButton = w//20
+    app.xLeftStoreButton = w//5
+    app.yTopStoreButton = h//2 +h//5 +h//5
+    app.yBottomStoreButton = h//2 +h//5 +h//5+ h//20
+    #Shopping
+    app.money = 0
+    app.currCloset = dict()
+    app.storeInventory = dict()
+    #Dictionaries for hair and eye color
+    app.hairOptions = {'1':"Brown", '2':"Yellow", '3':"Black",'4':"Red",
+        '5':"Blue"}
+    app.eyeOptions = {'1':"Brown", '2':"Green", '3':"Black",'4':"Yellow",
+        '5':"Blue"}
+    shade1,shade2,shade3,shade4,shade5 =(rgbString(84,62,8),rgbString(163,118,8),
+    rgbString(226,189,101),rgbString(249, 225, 168),rgbString(255, 242, 211))
+    app.skinOptions = {'1':shade1, '2':shade2,'3':shade3,'4':shade4,'5':shade5}
+    app.hKey ='2'
+    app.eKey ='1'
+    app.sKey= '4'
+    app.hairC = app.hairOptions[app.hKey]
+    app.eyeC = app.eyeOptions[app.eKey] 
+    app.skinC = app.skinOptions[app.sKey] 
+    #Body Stats
+    app.neckHeight = app.height//3 + 50
+    app.hemHeight= app.height//3+200
+    app.bodyLen = 150
+    app.neckWidth = 20
+    app.ltSpot= app.width//2-10
+    app.rtSpot = app.width//2+10
+    app.hemWidth = 150
+    app.lbSpot = app.width//2-75
+    app.rbSpot = app.width//2 +75
+    # Initial Status
+    app.hunger = 100
+    app.clean = 100
+    app.assured = 100
+    app.moodVal = app.assured+app.clean+app.hunger 
+    app.mood = "happy"
+    #Timer
+    app.timerDelay = 100
+def timerFired(app):
+    if app.readyButtonPressed == True:
+        startLife(app)
+def keyPressed(app,event):
+    if app.breakUp ==True:
+        if (event.key == "r"):
+            print('Peanuts')
+            appStarted(app)
+
+def mousePressed(app,event):
+    app.cx, app.cy = event.x,event.y
+    w,h = app.width, app.height
+    #Start Button
+    if app.startButtonPressed == False:
+        if (app.cx > app.xRightStartButton and app.cx < app.xLeftStartButton and 
+            app.cy > app.yTopStartButton and app.cy < app.yBottomStartButton):
+                app.startButtonPressed = True
+                app.xRightStartButton = 0
+                app.xLeftStartButton = 0
+                app.yTopStartButton = 0
+                app.yBottomStartButton = 0 
+                getSOPreferences(app)
+    else:
+        #Ready Button      
+        if app.readyButtonPressed == False:
+            if (app.cx > app.xRightReadyButton and app.cx < app.xLeftReadyButton 
+            and app.cy>app.yTopReadyButton and app.cy < app.yBottomReadyButton):
+                app.readyButtonPressed = True
+    #Break Up Button   
+    if app.breakUp == False:
+              if (app.cx > w - 150 and app.cx <  w - 50 and 
+                app.cy > h- 80 and app.cy < h - 20):
+                    app.breakUp = True
+                    app.assured = 0
+                    app.clean= 0
+                    app.hunger=0
+                    
+    #Living Room Button 
+    if(app.cx >app.xRightLRButton and app.cx <app.xLeftLRButton and
+        app.cy>app.yTopLRButton and app.cy<app.yBottomLRButton):
+            app.livingRoom = True
+            app.bathroom = False
+            app.kitchen = False
+            app.closet = False
+            app.store = False
+    #Bathroom Button 
+    if(app.cx >app.xRightBathButton and app.cx <  app.xLeftBathButton and
+        app.cy > app.yTopBathButton and app.cy <app.yBottomBathButton):
+            app.livingRoom = False
+            app.bathroom = True
+            app.kitchen = False
+            app.closet = False
+            app.store = False
+    #Kicthen Button
+    if(app.cx >app.xRightKButton and app.cx <  app.xLeftKButton and
+        app.cy > app.yTopKButton and app.cy <app.yBottomKButton):
+            app.livingRoom = False
+            app.bathroom = False
+            app.kitchen = True
+            app.closet = False
+            app.store = False
+    #Closet Button
+    if(app.cx >app.xRightCloButton and app.cx <  app.xLeftCloButton and
+        app.cy > app.yTopCloButton and app.cy <app.yBottomCloButton):
+            app.livingRoom = False
+            app.bathroom = False
+            app.kitchen = False
+            app.closet = True
+            app.store = False
+    #Store Button
+    if(app.cx >app.xRightStoreButton and app.cx <  app.xLeftStoreButton and
+        app.cy > app.yTopStoreButton and app.cy <app.yBottomStoreButton):
+            app.livingRoom = False
+            app.bathroom = False
+            app.kitchen = False
+            app.closet = False
+            app.store = True
+def getSOPreferences(app):
+    if app.startButtonPressed == True and app.readyButtonPressed ==False:
+        app.name=input("Put preferred name here then press enter: ")
+        app.hKey=input("Put number for hair color here then press enter:")
+        app.eKey=input("Put number for eye color then press enter: ")
+        app.sKey=input("Put number for skin color then press enter:")
+        app.hairC = app.hairOptions[app.hKey]
+        app.eyeC = app.eyeOptions[app.eKey] 
+        app.skinC = app.skinOptions[app.sKey]
+        app.name="Jim"
+        if app.name=="":
+            app.name="Stacy"                           
+class significantOther:
+    def _init_(self,app):
+        self.name = app.name
+        self.hairC = app.hairC
+        self.eyeC = app.eyeC 
+        self.skin = app.skinC
+    def getName(app):
+        return app.name
+    def assureHer(self):
+        return 
+    def feedHer(app):
+        pass
+    def cleanHer(app):
+        pass
+def startLife(app):
+    app.assured =app.assured- 1
+    app.clean =app.clean- 1
+    app.hunger=app.hunger- 1
+    app.moodVal = app.assured+app.clean+app.hunger
+    if app.moodVal <= 150:
+        app.mood ='unhappy'
+    else:
+        app.mood='happy'
+    if (app.moodVal < 20 or app.assured == 0
+        or app.clean==0 and app.hunger==0):
+            app.breakUp = True
+class clothes():
+    def __init__(self,app,currCloset):
+        self.currClo = currCloset
+        app.currCloset= self.currClo      
+###############################################
+##### DRAW FUNCTIONS ##########################
+###############################################
+###########################
+### Backgrounds/Screens ###
+###########################
+def drawStartScreen(app, canvas):
+    w,h = app.width,app.height
+    if app.startButtonPressed == False:
+        #Background Color
+        canvas.create_rectangle(0,0,w, h,fill = 'pink')
+        #Title
+        canvas.create_text(w/2,h/5,text = "My Mini S.0.",fill = 'black', 
+            font = 'Arial  40 bold ')
+def drawSODesignScreen(app,canvas):
+    w,h = app.width,app.height
+    if app.readyButtonPressed == False:
+        canvas.create_rectangle(0,0,w,h,fill="purple")
+        canvas.create_text(w//2, h//5 -30,text="Design your S.O!", fill='white',
+         font='Arial 30 bold')
+        canvas.create_text(w//2,h//5,fill='white',
+            text="What is your S.O.'s name?")
+        canvas.create_text(w//2,h//5+30,
+            text="What hair and eye color do they have?")
+        #Hair Options
+        x0,x1,y0,y1= w//4,w//4+50,h//3,h//3+20
+        canvas.create_text((x0+x1)//2,h//3 -20,text="Hair Colors")
+        for key,val in app.hairOptions.items():
+            canvas.create_rectangle(x0,y0,x1,y1,outline="white")
+            canvas.create_text((x0+x1)//2,(y0+y1)//2,text=key)
+            x0,x1= x0+50,x1+50
+            canvas.create_rectangle(x0,y0,x1,y1,outline='white')
+            canvas.create_text((x0+x1)//2,(y0+y1)//2,text=val)
+            x0,x1,y0,y1= x0-50,x1-50,y1,y1+20
+        #Eye Options
+        x0,x1,y0,y1= w//2-25,w//2+25,h//3,h//3+20
+        canvas.create_text((x0+x1)//2,h//3 -20,text="Eye Colors")
+        for key,val in app.eyeOptions.items():
+            canvas.create_rectangle(x0,y0,x1,y1,outline="white")
+            canvas.create_text((x0+x1)//2,(y0+y1)//2,text=key)
+            x0,x1= x0+50,x1+50
+            canvas.create_rectangle(x0,y0,x1,y1,outline='white')
+            canvas.create_text((x0+x1)//2,(y0+y1)//2,text=val)
+            x0,x1,y0,y1= x0-50,x1-50,y1,y1+20
+        #Skin Color
+        x0,x1,y0,y1= w//2+100,w//2+150,h//3,h//3+20
+        canvas.create_text((x0+x1)//2,h//3 -20,text="Skin Colors")
+        for key,val in app.skinOptions.items():
+            canvas.create_rectangle(x0,y0,x1,y1,outline="white")
+            canvas.create_text((x0+x1)//2,(y0+y1)//2,text=key)
+            x0,x1= x0+50,x1+50
+            canvas.create_rectangle(x0,y0,x1,y1,outline='white',fill=val)
+            x0,x1,y0,y1= x0-50,x1-50,y1,y1+20
+        canvas.create_text(w//2, h//2 + h//4- 30,
+            text="Put preferences in terminal") 
+        canvas.create_text(w//2, h//2 + h//4,
+            text="Click ready button once you have finished")   
+#Green
+def livingRoomBackground(app, canvas):
+    if app.startButtonPressed == True:
+        w,h = app.width,app.height
+        if app.livingRoom == True:
+            #Colors - Greens
+            deepGreen = rgbString(24,95,17)
+            pistachio = rgbString(141,216,134)
+            appleGreen = rgbString(82,185,72)
+            #Wall 
+            canvas.create_rectangle(0,0, w,h,fill =pistachio)
+            #Floor 
+            canvas.create_rectangle(0,h//2, w, h,fill = "tan")
+            #window
+            wx = w//10
+            wy = h//10
+            canvas.create_rectangle(w//4, h//5,w//4 +wx, h//5 + wy, 
+                fill = "blue",outline = 'white', width = 2)
+            canvas.create_rectangle(w//4, h//5+wy,w//4 + wx, h//5 + wy+ wy,
+                fill = "blue",outline= 'white', width = 2)
+            canvas.create_rectangle(w//4+wx, h//5,w//4 +wx + wx, h//5 + wy, 
+                fill = "blue",outline = 'white', width = 2)
+            canvas.create_rectangle(w//4 + wx, h//5+wy,w//4 + wx + wx, 
+                h//5 + wy+ wy, fill = "blue",outline= 'white', width = 2)
+            #Curtains
+            canvas.create_rectangle(w//4, h//5,w//4 + w//20, h//2,
+                fill = appleGreen, outline = deepGreen, width = 3)
+            canvas.create_rectangle(w//4 + wx + w//20,h//5,w//4 + wx + wx, h//2,
+                fill = appleGreen, outline = deepGreen, width = 3) 
+            canvas.create_polygon(w//4, h//5,w//4, h//5 + h//10,
+                w//4 + 1, h//5 + h//10, w//4 + wx, h//5, fill = appleGreen,
+                outline = deepGreen, width = 3)
+            canvas.create_polygon(w//4 + wx,h//5,w//4 + wx + wx, h//5 + h//10,
+                w//4 + wx + wx + 1, h//5 + h//10,w//4 + wx + wx,h//5,
+                fill = appleGreen, outline = deepGreen, width = 3)
+            #Couch
+            canvas.create_rectangle(w//2, h//3,w//2+250,h//2 + 50, fill='green',
+                outline ='dark green', width= 3)
+            canvas.create_rectangle(w//2, h//2 - 45,w//2 + 50, h//2 + 50,
+                outline ='dark green',width = 3)
+            canvas.create_rectangle(w//2 + 250, h//2 - 45,w//2 + 200, h//2 + 50,
+                outline ='dark green',width = 3)
+            canvas.create_rectangle(w//2 + 50, h//2 - 10,w//2 + 200, h//2 + 50,
+                outline = 'dark green',width = 3)
+            #Rug 
+            canvas.create_oval(w//2 - 100, h//2 + 100, w//2 + 300, h//2 + 150,
+                fill =deepGreen)
+            #Clock
+            r = 25
+            canvas.create_oval(w//2 + 250 -r,h//6 - r,w//2 + 250 + r, h//6 + r,
+                fill = "white",outline = deepGreen, width = 3)
+            #Clock hands - may have them move as an extra feature
+            canvas.create_line(w//2 + 250,h//6, w//2 + 260, h//6, 
+                fill = deepGreen, width = 4)
+            canvas.create_line(w//2 + 250,h//6 -2,w//2 + 250, h//6 + 20,
+                fill = deepGreen,width = 4)   
+#Blue
+def bathroomBackground(app,canvas):
+    w,h = app.width,app.height
+    if app.bathroom == True:
+        #Colors
+        midnightBlue = rgbString(15,52,178)
+        clearBlue = rgbString(62,102,236)
+        skyBlue = rgbString(60,165,230)
+        aqua = rgbString(68,204,226)
+        vanilla = rgbString(252,233,177)
+        gold = rgbString(243,196,56)
+        #Walls
+        canvas.create_rectangle(0,0,w,h,fill=skyBlue)
+        #Floors
+        canvas.create_rectangle(0,h//2+40,w,h,fill=vanilla)
+        fx, fy = w//10, h//10
+        x0, y0,x1,y1 =0,h//2+40,fx,h
+        for vtile in range(10):
+            canvas.create_line(x0,y0,x1,y1, fill = 'white', width = 5)
+            x0, x1= x0 + fx, x1+ fx
+        x0,y0,x1= 0, h//2+ 40, w
+        for htile in range(5):
+            canvas.create_line(x0,y0,x1,y0, fill = 'white', width = 5)
+            y0= y0 + fy
+        #Tub
+        canvas.create_rectangle(w/20+30,h//3+30,w//20+60,h//2+60,fill =gold,
+            outline=gold)
+        canvas.create_rectangle(w/2-30,h//3+30,w//2-60, h//2+60, fill =gold,
+            outline=gold)
+        canvas.create_oval(w//20,h//3,w//2,h//2 +40, fill='white')
+        canvas.create_rectangle(w//20,h//3+20,w//20 + 30,h//3+64,fill='white')
+        canvas.create_rectangle(w//2-40, h//3+20,w//2,h//3 + 64, fill ='white')
+        canvas.create_oval(w//20,h//3, w//2,h//3+40, fill = "gray", 
+            outline = "light gray", width = 5)
+        #Mirror 
+        canvas.create_oval(w-w//3, h//10,w - w//5, h//10 + h//6, fill='light gray',
+            outline='light gray')
+        canvas.create_rectangle(w-w//3,h//10+h//12,w-w//5,h//10+h//6,
+            fill='lightgray',
+            outline='light gray')
+        #Sink
+        canvas.create_rectangle(w-w//3,h//10+h//5,w-w//5,h//2+60,fill='tan',
+            outline='tan')
+        canvas.create_rectangle(w-w//3-w//14,h//10+h//6,w-w//5+w//14,h//10+h//4,
+            fill='white',outline='white' )
+        canvas.create_rectangle(w-w//4 -30,h//10+h//6 -10,w-w//4+5,h//10+h//6,
+            fill=gold,outline=gold)
+        #Rug by Tub
+        rx0,rx1,ry0,ry1,x = w//20, w//2,h//2 + 100,h//2 + 200, 1
+        color = midnightBlue
+        for rect in range(3):
+            if x == 0:
+                x = 1
+                color = aqua
+            else: 
+                x = 0
+                color = midnightBlue
+            canvas.create_rectangle(rx0,ry0,rx1,ry1, fill = color, 
+                outline = midnightBlue)
+        #rx0,rx1,ry0,ry1 =rx0+10,rx1-10,ry0+10,ry1-10
+        #Painting
+        canvas.create_rectangle(w//6,h//10,w//3, h//10 + h//7, fill="lightblue")
+        #IMPORT IMAGE
+        canvas.create_rectangle(w//6,h//10,w//3,h//10+h//7, outline=gold, width=5)     
+#Yellow
+def kitchenBackground(app,canvas):
+    w,h = app.width,app.height
+    if app.kitchen == True:     
+        #Colors
+        lightYellow = rgbString(255,244,148)
+        deepYellow = rgbString(252,227,20)
+        brownishYellow = rgbString(202,191,57)
+        #Wall
+        canvas.create_rectangle(0,0,w,h,fill= brownishYellow)
+        #Floor
+        canvas.create_rectangle(0,h//2 + 40, w, h,fill =lightYellow)
+        #Upper Cabinents
+        cx = w//4
+        x0,y0,x1,y1=0,h//10,w//4,h//4
+        for section in range(4):
+            canvas.create_rectangle(x0,y0,x1,y1,fill='brown',outline ="tan", 
+                width = 3)
+            canvas.create_rectangle(x0 + 5,h//6 - 20,x0 + 10,h//6+20,fill="tan")
+            x0,x1 = x0+cx,x1+cx
+        #Lower Cabinents
+        cx = w//4
+        x0,y0,x1,y1=0,h//2 - 30,w//4,h//2+50
+        for section in range(2):
+            canvas.create_rectangle(x0,y0,x1,y0-15,fill='brown',outline='tan')
+            canvas.create_rectangle(x0,y0,x1,y1,fill='brown',outline ="tan", 
+                width = 3)
+            canvas.create_rectangle(x0+5,h//2 - 20,x0 + 10,h//2+20,fill="tan")
+            x0,x1 = x0+cx,x1+cx
+        #Fridge
+        canvas.create_rectangle(w - w//4,h//4,w,h//2+50,fill=deepYellow,
+            outline='black',width= 2 )
+        canvas.create_rectangle(w-w//4+10,h//3,w-w//4+20,h//3 + 40, fill='gray')
+        #Stove
+        canvas.create_rectangle(w//2,h//3+40,w//2+w//4,h//2+50,fill='gray')
+        canvas.create_rectangle(w//2 +20,h//3+60,w//2+w//4-20,h//2+20,
+            fill='black')
+        canvas.create_rectangle(w//2,h//3+20,w//2 + w//4,h//3 + 40,fill='gray')
+        sx,sy= w//2 + w//25, h//3 + h//20
+        r = 5
+        for dial in range(4):
+            canvas.create_oval(sx -r, sy-r,sx+r,sy+r, fill="black")
+            sx = sx + w//18
+#Red
+def closetBackground(app,canvas):
+    w,h = app.width,app.height
+    if app.closet == True:
+        #Wall
+        canvas.create_rectangle(0,0,app.width, app.height, fill='pink')       
+#Purple
+def storeBackground(app,canvas):
+    w,h = app.width,app.height
+    if app.store == True:
+       canvas.create_rectangle(0,0,app.width, app.height, fill='purple')
+def drawEndGameScreen(app,canvas):
+    w,h = app.width,app.height
+    if app.breakUp == True : 
+        canvas.create_rectangle(0,0,w, h, fill = "orange")
+        canvas.create_text(w//2,h//2,text="The relationship is over!"
+         " Press r to restart")
+###########################
+#### Background Items #####
+###########################
+def statusBar(app, canvas):
+    w,h = app.width,app.height
+    if app.startButtonPressed == True:
+        #Background of scale
+        canvas.create_rectangle(0, 0, w//4,h,fill = 'gray') 
+        x0 = w//20 
+        aStat =w//20+100 - (100-app.assured)
+        cStat =w//20+100 - (100-app.clean)
+        hStat =w//20+100 - (100-app.hunger)
+        #Assurance Bar
+        canvas.create_rectangle(x0,h//10,w//20+100,h//8,
+            fill="black",outline='black',width=3)
+        canvas.create_rectangle(x0,h//10,hStat,h//8,
+            fill="green",outline='black',width=3)
+        #Clean Bar
+        canvas.create_rectangle(x0,h//10 + h//10,w//20+100,h//10 +h//8,
+            fill="black",outline='black',width=3)
+        canvas.create_rectangle(x0,h//10+h//10,cStat,h//10+h//8,
+            fill="blue",outline='black',width=3)
+        #Hunger Bar
+        canvas.create_rectangle(x0,h//5+h//10,w//20+100,h//5+h//8,
+            fill="black",outline='black',width=3)
+        canvas.create_rectangle(x0,h//5+h//10,aStat,h//5+h//8,
+            fill="yellow",outline='black',width=3)
+        #Money Status
+        canvas.create_text((x0 + w//5)//2, h//5+h//8+h//10, fill = 'yellow', 
+        text = "COINS: $ "f"{app.money}")
+def drawSO(app,canvas):
+        if (app.startButtonPressed == True and app.readyButtonPressed == True 
+        and app.breakUp ==False):
+            w,h=app.width,app.height
+            nh,hh =app.neckHeight,app.hemHeight
+            bodyCen =(app.ltSpot + app.rtSpot)//2
+            #Hands
+            canvas.create_oval(app.lbSpot-20,h//2,app.lbSpot-40,h//2+20,
+                fill= app.skinC)
+            canvas.create_oval(app.rbSpot+20,h//2,app.rbSpot+40,h//2+20,
+                fill=app.skinC)
+            #L Arms
+            canvas.create_line(app.lbSpot-20,h//2+5,(app.ltSpot),nh+30,
+                fill='black',width=10)
+            #R Arms
+            canvas.create_line(app.rbSpot+20,h//2+5,(app.rtSpot),nh+30,
+                fill='black',width=10)
+            #L Leg
+            canvas.create_rectangle(app.lbSpot+60,hh,app.lbSpot+40,hh+75,
+                fill='gray')
+            #R Leg
+            canvas.create_rectangle(app.rbSpot-60,hh,app.rbSpot-40,hh+75,
+                fill='gray')
+            #L Foot
+            canvas.create_oval(app.lbSpot+10,hh+70,app.lbSpot+60,hh+85,
+                fill='black')
+            #R Foot
+            canvas.create_oval(app.rbSpot-10,hh+70,app.rbSpot-60,hh+85,
+                fill='black')
+            #Body
+            canvas.create_polygon(app.ltSpot,nh,app.lbSpot,hh,app.rbSpot,
+            hh,app.rtSpot,nh,fill='black')
+            #Neck
+            canvas.create_rectangle(bodyCen-10,h//3+20,bodyCen+10,nh,
+                fill=app.skinC)
+             #Hair
+            canvas.create_polygon(bodyCen + w//10, h//3-40, bodyCen-w//10,h/3-40,
+                bodyCen-w//8,h//3+40,bodyCen+w//8,h//3+40, fill=app.hairC)
+           
+            #Head
+            canvas.create_oval(bodyCen - w//10,h//3-40,bodyCen+w//10,h//3+40, 
+                fill=app.skinC)
+            #Bangs
+            e,r = 180,20
+            canvas.create_arc((bodyCen-w//9-(r//5),(h//3 -70)+ (r//5)), 
+            bodyCen+w//9,(h//3)+20+(3*(r//5)),outline=app.hairC,width = 3,
+            style='chord',extent=e, fill=app.hairC)
+            #Eyes & eye browns
+            r =8
+            canvas.create_oval(bodyCen-w//25 -r,h//3-r,bodyCen-w//25+r,h//3+r,
+                fill='white',outline='black',width=2)
+            canvas.create_oval(bodyCen+w//25 -r,h//3-r,bodyCen+w//25+r,h//3+r,
+                fill='white',outline='black',width=2)
+            r =6
+            canvas.create_oval(bodyCen-w//25 -r,h//3-r, bodyCen-w//25+r,h//3+2+r,
+                fill= app.eyeC)
+            canvas.create_oval(bodyCen+w//25 -r,h//3-r,bodyCen+w//25+r,h//3+2+r,
+                fill= app.eyeC)
+            #Nose
+            noseC,noseO=rgbString(243, 154, 27),rgbString(228, 97, 0)
+            canvas.create_polygon(bodyCen,h//3,bodyCen,h//3,bodyCen-7,h//3+15,
+                bodyCen+7,h//3+15,fill=noseC,outline=noseO)
+            #Mouth
+            e,r = -180,50
+            if app.mood == 'happy':
+            # if happy --> happy face, else unhappy face
+                canvas.create_arc((bodyCen-(r//5),(h//2)-80), bodyCen+(r//5),
+                (h//2)+(2*(r//5)-85),width=2,style='chord',extent=e,fill='red',
+                outline="red")
+            else:
+                e = 180
+                canvas.create_arc((bodyCen-(r//5),(h//2)-80), bodyCen+(r//5),
+                (h//2)+(2*(r//5)-85),width=2,style='arc',extent=e,fill='red',
+                outline="red")
+###########################
+######### Buttons #########
+###########################
+def drawStartButton(app, canvas):
+    w,h = app.width,app.height
+    if app.startButtonPressed == False:
+        canvas.create_rectangle(app.xRightStartButton,app.yTopStartButton,
+            app.xLeftStartButton,app.yBottomStartButton, fill= 'pink',
+            outline = 'black')
+        canvas.create_text((app.xRightStartButton+app.xLeftStartButton)//2,
+            (app.yTopStartButton+app.yBottomStartButton)//2,text='Start',
+             fill= 'black')
+def drawReadyButton(app, canvas):
+    w,h = app.width,app.height
+    if app.readyButtonPressed == False:
+        canvas.create_rectangle(app.xRightReadyButton,app.yTopReadyButton,
+            app.xLeftReadyButton,app.yBottomReadyButton, fill= 'blue',
+            outline = 'black')
+        canvas.create_text((app.xRightReadyButton+app.xLeftReadyButton)//2,
+            (app.yTopReadyButton+app.yBottomReadyButton)//2,text='Ready!', 
+            fill= 'black')
+def drawBreakUpButton(app,canvas):
+    w,h = app.width,app.height
+    canvas.create_rectangle(w - 150, h- 80, w - 50,
+        h - 20,fill = "red")
+    canvas.create_text(w - 100 , h - 50,
+            text='Break Up!', fill= 'black')
+def drawRoomButtons(app,canvas):
+    #Living Room Button
+    canvas.create_rectangle(app.xRightLRButton,app.yTopLRButton,
+        app.xLeftLRButton,app.yBottomLRButton,fill='green', outline='black')
+    canvas.create_text((app.xRightLRButton+app.xLeftLRButton)//2,
+        (app.yTopLRButton+app.yBottomLRButton)/2,text='Living Room',
+        fill='black')
+    #Bathroom Button
+    canvas.create_rectangle(app.xRightBathButton,app.yTopBathButton,
+        app.xLeftBathButton,app.yBottomBathButton,fill='blue', outline='black')
+    canvas.create_text((app.xRightBathButton+app.xLeftBathButton)//2,
+        (app.yTopBathButton+app.yBottomBathButton)/2,text='Bathrooom',
+        fill='black' )
+    #Kitchen Button
+    canvas.create_rectangle(app.xRightKButton,app.yTopKButton,
+        app.xLeftKButton,app.yBottomKButton,fill='yellow', outline='black')
+    canvas.create_text((app.xRightKButton+app.xLeftKButton)//2,
+        (app.yTopKButton+app.yBottomKButton)/2,text='Kitchen',
+        fill='black')
+    #Closet Button
+    canvas.create_rectangle(app.xRightCloButton,app.yTopCloButton,
+        app.xLeftCloButton,app.yBottomCloButton,fill='pink', outline='black')
+    canvas.create_text((app.xRightCloButton+app.xLeftCloButton)//2,
+        (app.yTopCloButton+app.yBottomCloButton)/2,text='Closet',
+        fill='black')
+    #Store Button
+    canvas.create_rectangle(app.xRightStoreButton,app.yTopStoreButton,
+        app.xLeftStoreButton,app.yBottomStoreButton,fill='purple', outline='black')
+    canvas.create_text((app.xRightStoreButton+app.xLeftStoreButton)//2,
+        (app.yTopStoreButton+app.yBottomStoreButton)/2,text='Store',
+        fill='black')
+def redrawAll(app, canvas):
+    livingRoomBackground(app,canvas)
+    bathroomBackground(app,canvas)
+    kitchenBackground(app,canvas)
+    closetBackground(app,canvas)
+    storeBackground(app,canvas)
+    drawSO(app,canvas)
+    drawBreakUpButton(app,canvas)
+    statusBar(app,canvas)
+    drawRoomButtons(app,canvas)
+    drawSODesignScreen(app,canvas)
+    drawReadyButton(app,canvas)
+    drawStartScreen(app,canvas)
+    drawStartButton(app,canvas)
+    drawEndGameScreen(app,canvas)
+    #print(f"sudo '{sys.executable}' -m pip install pillow")
+    #print(f"sudo '{sys.executable}' -m pip install requests")
+runApp(width=600, height=600)
+
+#To Do
+    #Core functionality
+        #Bars adjust to current status
+        #Items to improve status
+    #Clothes draw
+    #Job functionality
+
